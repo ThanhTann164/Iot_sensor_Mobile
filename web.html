@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQTT Kafka Data Viewer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== RESET & BASE ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Poppins', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            min-height: 100vh;
+            padding: 0;
+            color: #1e293b;
+        }
+
+        /* ==================== PHẦN 1: HEADER ==================== */
+        .header {
+            background: linear-gradient(135deg, #1db954 0%, #0984e3 100%);
+            color: white;
+            padding: 32px 40px;
+            box-shadow: 0 4px 20px rgba(9, 132, 227, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-icon {
+            font-size: 3em;
+            opacity: 0.95;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .header-text {
+            flex: 1;
+        }
+
+        .header-title {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .header-subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        /* ==================== CONTAINER ==================== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        /* ==================== PHẦN 2: OVERVIEW SUMMARY BAR ==================== */
+        .overview-section {
+            margin-bottom: 32px;
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .overview-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.3s ease;
+            border-left: 4px solid #0984e3;
+        }
+
+        .overview-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .overview-card.fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .overview-icon {
+            font-size: 2.5em;
+            color: #0984e3;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            border-radius: 12px;
+        }
+
+        .overview-content {
+            flex: 1;
+        }
+
+        .overview-title {
+            font-size: 0.9em;
+            color: #64748b;
+            font-weight: 500;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .overview-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        /* ==================== PHẦN 3 & 4: CHART CARDS ==================== */
+        .charts-section {
+            margin-bottom: 32px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 24px;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .chart-container canvas {
+            max-height: 300px;
+        }
+
+        /* Pie & Bar Charts Grid */
+        .pie-bar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+        }
+
+        /* ==================== PHẦN 5: SENSOR CARDS ==================== */
+        .sensors-section {
+            margin-bottom: 32px;
+        }
+
+        .sensors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .sensor-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            border-left: 5px solid #43c6ac;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sensor-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .sensor-card.updated::before {
+            transform: translateX(100%);
+        }
+
+        .sensor-card.pulse {
+            animation: pulse 0.3s ease;
+        }
+
+        @keyframes pulse {
+            0% { background-color: rgba(0, 255, 0, 0.1); }
+            100% { background-color: white; }
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        .sensor-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .sensor-icon {
+            font-size: 2em;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+        }
+
+        .sensor-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #1e293b;
+            flex: 1;
+        }
+
+        .sensor-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+
+        .sensor-table th {
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .sensor-table td {
+            padding: 10px 12px;
+            color: #1e293b;
+            font-size: 0.95em;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .sensor-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Màu sắc cho từng sensor */
+        .sensor-card.mq2Sensor {
+            border-left-color: #f59e0b;
+        }
+
+        .sensor-card.mq2Sensor.danger {
+            border-left-color: #ef4444;
+            background: linear-gradient(135deg, #fef2f2 0%, #fff 100%);
+        }
+
+        .sensor-card.mq2Sensor.safe {
+            border-left-color: #10b981;
+            background: linear-gradient(135deg, #f0fdf4 0%, #fff 100%);
+        }
+
+        .sensor-card.rainSensor {
+            border-left-color: #8b5cf6;
+        }
+
+        .sensor-card.rainSensor.rain {
+            border-left-color: #3b82f6;
+            background: linear-gradient(135deg, #eff6ff 0%, #fff 100%);
+        }
+
+        .sensor-card.dht22Sensor {
+            border-left-color: #06b6d4;
+        }
+
+        .sensor-card.dht22Sensor.warning {
+            border-left-color: #f59e0b;
+            background: linear-gradient(135deg, #fffbeb 0%, #fff 100%);
+        }
+
+        .sensor-card.fulloption {
+            border-left-color: #a855f7;
+            background: linear-gradient(135deg, #faf5ff 0%, #fff 100%);
+        }
+
+        /* ==================== PHẦN 6: STATUS/THÔNG BÁO ==================== */
+        .status-section {
+            margin-bottom: 32px;
+        }
+
+        .status-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            display: none;
+        }
+
+        .status-box.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status-box.loading {
+            background: linear-gradient(135deg, #eff6ff 0%, #fff 100%);
+            border-left: 4px solid #3b82f6;
+        }
+
+        .status-box.error {
+            background: linear-gradient(135deg, #fef2f2 0%, #fff 100%);
+            border-left: 4px solid #ef4444;
+        }
+
+        .status-box.success {
+            background: linear-gradient(135deg, #f0fdf4 0%, #fff 100%);
+            border-left: 4px solid #10b981;
+        }
+
+        .status-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+        .status-icon {
+            font-size: 1.3em;
+        }
+
+        .status-box.loading .status-icon {
+            color: #3b82f6;
+            animation: spin 1s linear infinite;
+        }
+
+        .status-box.error .status-icon {
+            color: #ef4444;
+        }
+
+        .status-box.success .status-icon {
+            color: #10b981;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 768px) {
+            .header {
+                padding: 24px 20px;
+            }
+
+            .header-title {
+                font-size: 1.8em;
+            }
+
+            .header-subtitle {
+                font-size: 0.95em;
+            }
+
+            .container {
+                padding: 20px 16px;
+            }
+
+            .overview-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .pie-bar-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sensors-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* ==================== UTILITY ==================== */
+        .section-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    <!-- PHẦN 1: HEADER -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-icon">
+                <i class="fa-solid fa-database"></i>
+            </div>
+            <div class="header-text">
+                <h1 class="header-title">MQTT Kafka Data Viewer</h1>
+                <p class="header-subtitle">Theo dõi dữ liệu cảm biến từ MQTT & Kafka realtime</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- PHẦN 2: OVERVIEW SUMMARY BAR -->
+        <section class="overview-section">
+            <h2 class="section-title">📊 Tổng quan hệ thống</h2>
+            <div class="overview-grid" id="overview"></div>
+        </section>
+
+        <!-- PHẦN 3: LINE CHART KÉP -->
+        <section class="charts-section">
+            <h2 class="section-title">📈 Biểu đồ dữ liệu</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">Biểu đồ Nhiệt độ & Độ ẩm (DHT22)</h3>
+                    <div class="chart-container">
+                        <canvas id="tempHumiChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Biểu đồ Khí Gas & Mưa</h3>
+                    <div class="chart-container">
+                        <canvas id="gasRainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 4: PIE CHART & BAR CHART -->
+        <section class="charts-section">
+            <div class="pie-bar-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">Tỷ lệ cảm biến hiện tại</h3>
+                    <div class="chart-container">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Giá trị từng cảm biến</h3>
+                    <div class="chart-container">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 5: SENSOR CARDS -->
+        <section class="sensors-section">
+            <h2 class="section-title">🔌 Dữ liệu cảm biến</h2>
+            <div class="sensors-grid" id="cards"></div>
+        </section>
+
+        <!-- PHẦN 6: STATUS/THÔNG BÁO -->
+        <section class="status-section">
+            <div class="status-box" id="status-box"></div>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // ==================== GLOBAL VARIABLES ====================
+        let firstLoad = true;
+        let lastData = {};
+        let tempHumiChart, gasRainChart, pieChart, barChart;
+        let updateCount = 0;
+        let lastUpdateTime = '';
+        let statusTimeout = null;
+
+        const tempHumiFields = [
+            { topic: 'dht22Sensor', field: 'temperature', label: 'Nhiệt độ (°C)', color: '#ff4e50', bg: 'rgba(255,78,80,0.1)' },
+            { topic: 'dht22Sensor', field: 'humidity', label: 'Độ ẩm (%)', color: '#43c6ac', bg: 'rgba(67,198,172,0.1)' }
+        ];
+
+        const gasRainFields = [
+            { topic: 'mq2Sensor', field: 'gasADC', label: 'Khí Gas (ADC)', color: '#8ec5fc', bg: 'rgba(142,197,252,0.1)' },
+            { topic: 'rainSensor', field: 'rainAnalog', label: 'Mưa (ADC)', color: '#fbc2eb', bg: 'rgba(251,194,235,0.1)' }
+        ];
+
+        let tempHumiData = { 
+            labels: [], 
+            datasets: tempHumiFields.map(f => ({ 
+                label: f.label, 
+                data: [], 
+                borderColor: f.color, 
+                backgroundColor: f.bg, 
+                fill: true,
+                tension: 0.4,
+                borderRadius: 4
+            })) 
+        };
+
+        let gasRainData = { 
+            labels: [], 
+            datasets: gasRainFields.map(f => ({ 
+                label: f.label, 
+                data: [], 
+                borderColor: f.color, 
+                backgroundColor: f.bg, 
+                fill: true,
+                tension: 0.4,
+                borderRadius: 4
+            })) 
+        };
+
+        // ==================== PHẦN 2: UPDATE OVERVIEW ====================
+        function updateOverview(data) {
+            updateCount++;
+            lastUpdateTime = new Date().toLocaleTimeString('vi-VN');
+            const overviewDiv = document.getElementById('overview');
+            
+            const overviewItems = [
+                {
+                    icon: 'fa-clock',
+                    title: 'Lần cập nhật gần nhất',
+                    value: lastUpdateTime,
+                    color: '#0984e3'
+                },
+                {
+                    icon: 'fa-sync',
+                    title: 'Số lần cập nhật',
+                    value: updateCount.toLocaleString('vi-VN'),
+                    color: '#1db954'
+                },
+                {
+                    icon: 'fa-list',
+                    title: 'Tổng số cảm biến đang hoạt động',
+                    value: Object.keys(data).length,
+                    color: '#a855f7'
+                }
+            ];
+
+            overviewDiv.innerHTML = overviewItems.map((item, index) => `
+                <div class="overview-card fade-in" style="animation-delay: ${index * 0.1}s">
+                    <div class="overview-icon" style="background: linear-gradient(135deg, ${item.color}15 0%, ${item.color}30 100%);">
+                        <i class="fa-solid ${item.icon}" style="color: ${item.color}"></i>
+                    </div>
+                    <div class="overview-content">
+                        <div class="overview-title">${item.title}</div>
+                        <div class="overview-value">${item.value}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== PHẦN 3: UPDATE CHARTS ====================
+        function updateCharts(data) {
+            const now = new Date().toLocaleTimeString('vi-VN');
+
+            // Giới hạn 20 điểm dữ liệu
+            if (tempHumiData.labels.length >= 20) {
+                tempHumiData.labels.shift();
+                tempHumiData.datasets.forEach(ds => ds.data.shift());
+            }
+            if (gasRainData.labels.length >= 20) {
+                gasRainData.labels.shift();
+                gasRainData.datasets.forEach(ds => ds.data.shift());
+            }
+
+            tempHumiData.labels.push(now);
+            gasRainData.labels.push(now);
+
+            tempHumiFields.forEach((f, idx) => {
+                tempHumiData.datasets[idx].data.push(data[f.topic]?.[f.field] ?? null);
+            });
+
+            gasRainFields.forEach((f, idx) => {
+                gasRainData.datasets[idx].data.push(data[f.topic]?.[f.field] ?? null);
+            });
+
+            tempHumiChart.update('active');
+            gasRainChart.update('active');
+
+            // Pie + Bar charts
+            let pieValues = [...tempHumiFields, ...gasRainFields].map(f => data[f.topic]?.[f.field] ?? 0);
+            pieChart.data.datasets[0].data = pieValues;
+            pieChart.update('active');
+            barChart.data.datasets[0].data = pieValues;
+            barChart.update('active');
+        }
+
+        // ==================== PHẦN 5: UPDATE CARDS ====================
+        function getSensorIcon(topic) {
+            const icons = {
+                'dht22Sensor': { icon: 'fa-temperature-half', color: '#ff4e50' },
+                'mq2Sensor': { icon: 'fa-wind', color: '#8ec5fc' },
+                'rainSensor': { icon: 'fa-cloud-rain', color: '#43c6ac' },
+                'lightSensor': { icon: 'fa-sun', color: '#fbbf24' },
+                'pirSensor': { icon: 'fa-running', color: '#a78bfa' },
+                'fulloption': { icon: 'fa-layer-group', color: '#a6c1ee' }
+            };
+            return icons[topic] || { icon: 'fa-question', color: '#64748b' };
+        }
+
+        function renderSensorTable(obj) {
+            if (typeof obj !== 'object' || obj === null) return '';
+            return `<table class="sensor-table">
+                ${Object.entries(obj).map(([k, v]) => `
+                    <tr>
+                        <th>${k}</th>
+                        <td>${typeof v === 'object' ? JSON.stringify(v) : v}</td>
+                    </tr>
+                `).join('')}
+            </table>`;
+        }
+
+        function updateCards(data) {
+            const cardsDiv = document.getElementById('cards');
+            const topics = Object.keys(data).filter(t => t !== 'fulloption');
+            if ('fulloption' in data) topics.push('fulloption');
+
+            topics.forEach(topic => {
+                let card = document.getElementById('card-' + topic);
+                const sensorInfo = getSensorIcon(topic);
+                
+                if (!card) {
+                    card = document.createElement('div');
+                    card.className = `sensor-card ${topic}`;
+                    card.id = 'card-' + topic;
+                    cardsDiv.appendChild(card);
+                }
+
+                // Cập nhật class theo trạng thái
+                card.classList.remove('danger', 'safe', 'rain', 'warning');
+                
+                if (topic === 'mq2Sensor') {
+                    const gasAlert = data[topic]?.gasAlert ?? "Safe";
+                    if (gasAlert === "Danger") {
+                        card.classList.add('danger');
+                    } else {
+                        card.classList.add('safe');
+                    }
+                }
+                
+                if (topic === 'rainSensor') {
+                    const rainStatus = data[topic]?.rainStatus ?? "Dry";
+                    if (rainStatus === "Rain") {
+                        card.classList.add('rain');
+                    }
+                }
+                
+                if (topic === 'dht22Sensor') {
+                    const t = data[topic]?.temperature ?? 0;
+                    const h = data[topic]?.humidity ?? 0;
+                    if (t > 35 || h > 80) {
+                        card.classList.add('warning');
+                    }
+                }
+
+                // Kiểm tra dữ liệu có thay đổi không
+                const contentDiv = card.querySelector('.sensor-content');
+                const newContent = typeof data[topic] === 'object' 
+                    ? renderSensorTable(data[topic]) 
+                    : `<table class="sensor-table"><tr><th>value</th><td>${data[topic]}</td></tr></table>`;
+
+                if (!contentDiv || contentDiv.innerHTML !== newContent) {
+                    if (!contentDiv) {
+                        card.innerHTML = `
+                            <div class="sensor-header">
+                                <div class="sensor-icon" style="background: linear-gradient(135deg, ${sensorInfo.color}15 0%, ${sensorInfo.color}30 100%);">
+                                    <i class="fa-solid ${sensorInfo.icon}" style="color: ${sensorInfo.color}"></i>
+                                </div>
+                                <div class="sensor-title">${topic}</div>
+                            </div>
+                            <div class="sensor-content">${newContent}</div>
+                        `;
+                    } else {
+                        contentDiv.innerHTML = newContent;
+                    }
+                    
+                    card.classList.add('pulse', 'updated');
+                    setTimeout(() => {
+                        card.classList.remove('pulse', 'updated');
+                    }, 300);
+                }
+            });
+
+            // Xóa card không còn dữ liệu
+            for (const topic in lastData) {
+                if (!(topic in data)) {
+                    const card = document.getElementById('card-' + topic);
+                    if (card) card.remove();
+                }
+            }
+            
+            lastData = JSON.parse(JSON.stringify(data));
+        }
+
+        // ==================== PHẦN 6: UPDATE STATUS ====================
+        function updateStatus(type, message) {
+            const statusBox = document.getElementById('status-box');
+            
+            if (statusTimeout) {
+                clearTimeout(statusTimeout);
+            }
+
+            statusBox.className = `status-box ${type} show`;
+            statusBox.innerHTML = `
+                <div class="status-content">
+                    <i class="fa-solid ${type === 'loading' ? 'fa-spinner status-icon' : type === 'error' ? 'fa-exclamation-circle status-icon' : 'fa-check-circle status-icon'}"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+
+            if (type === 'success' || type === 'loading') {
+                statusTimeout = setTimeout(() => {
+                    statusBox.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // ==================== FETCH DATA ====================
+        async function fetchData() {
+            if (firstLoad) {
+                updateStatus('loading', 'Đang tải dữ liệu...');
+            }
+
+            try {
+                const res = await fetch('http://localhost:5000/api/data');
+                const data = await res.json();
+                
+                if (Object.keys(data).length > 0) {
+                    updateOverview(data);
+                    updateCards(data);
+                    updateCharts(data);
+                    updateStatus('success', 'Dữ liệu đã được cập nhật');
+                    document.getElementById('cards').style.display = 'grid';
+                } else {
+                    updateStatus('error', 'Chưa có dữ liệu từ MQTT!');
+                }
+            } catch (err) {
+                updateStatus('error', 'Không lấy được dữ liệu từ API!');
+                document.getElementById('cards').style.display = 'none';
+            }
+            
+            firstLoad = false;
+        }
+
+        // ==================== INITIALIZE CHARTS ====================
+        function initializeCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { font: { family: 'Inter' } } },
+                    title: { display: false }
+                },
+                animation: { duration: 200 },
+                elements: {
+                    point: { radius: 3, hoverRadius: 5 }
+                }
+            };
+
+            tempHumiChart = new Chart(document.getElementById('tempHumiChart').getContext('2d'), {
+                type: 'line',
+                data: tempHumiData,
+                options: {
+                    ...chartOptions,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            gasRainChart = new Chart(document.getElementById('gasRainChart').getContext('2d'), {
+                type: 'line',
+                data: gasRainData,
+                options: {
+                    ...chartOptions,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            pieChart = new Chart(document.getElementById('pieChart').getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: [...tempHumiFields, ...gasRainFields].map(f => f.label),
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [...tempHumiFields, ...gasRainFields].map(f => f.color),
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Inter' } } }
+                    },
+                    animation: { duration: 200 }
+                }
+            });
+
+            barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: [...tempHumiFields, ...gasRainFields].map(f => f.label),
+                    datasets: [{
+                        label: 'Giá trị hiện tại',
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [...tempHumiFields, ...gasRainFields].map(f => f.bg.replace('0.1', '0.6')),
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: true }
+                    },
+                    scales: { y: { beginAtZero: true } },
+                    animation: { duration: 200 }
+                }
+            });
+        }
+
+        // ==================== INITIALIZE ====================
+        window.onload = function() {
+            initializeCharts();
+            fetchData();
+            setInterval(fetchData, 1000);
+        };
+    </script>
+</body>
+</html>

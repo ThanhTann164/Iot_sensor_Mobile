@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Manual Device Control - Điều khiển thiết bị IoT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== CSS VARIABLES ==================== */
+        :root {
+            --primary-green: #10B981;
+            --primary-green-light: #34D399;
+            --primary-green-dark: #059669;
+            --danger-red: #EF4444;
+            --warning-yellow: #F59E0B;
+            --secondary-gray: #475569;
+            --bg-primary: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #94A3B8;
+            --border-color: #E2E8F0;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --spacing-xs: 8px;
+            --spacing-sm: 12px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --spacing-xl: 32px;
+            --spacing-2xl: 40px;
+        }
+
+        /* ==================== RESET & BASE ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            /* Prevent unwanted touch behaviors on mobile */
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* ==================== NAVIGATION ==================== */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+            padding: var(--spacing-md) var(--spacing-lg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-size: 1.5em;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-green), var(--primary-green-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: var(--spacing-lg);
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            padding: var(--spacing-xs) var(--spacing-md);
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-green);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .nav-link.active {
+            color: var(--primary-green);
+            background: rgba(16, 185, 129, 0.15);
+        }
+
+        /* ==================== HEADER ==================== */
+        .header {
+            background: linear-gradient(135deg, #10B981 0%, #34D399 100%);
+            padding: var(--spacing-2xl) var(--spacing-lg) calc(var(--spacing-2xl) + 20px);
+            text-align: center;
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+            position: relative;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-title {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: var(--spacing-sm);
+            letter-spacing: -0.5px;
+        }
+
+        .header-subtitle {
+            font-size: 16px;
+            opacity: 0.95;
+            font-weight: 400;
+        }
+
+        /* ==================== CONTAINER ==================== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--spacing-xl) var(--spacing-lg);
+            margin-top: -20px;
+        }
+
+        /* ==================== GRID LAYOUT ==================== */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-xl);
+        }
+
+        /* ==================== DEVICE CARD COMPONENT ==================== */
+        .device-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            padding: var(--spacing-xl);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-lg);
+        }
+
+        .device-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Card Header */
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--spacing-md);
+        }
+
+        .card-icon-wrapper {
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            background: #F1F5F9;
+            flex-shrink: 0;
+        }
+
+        .card-icon-wrapper.curtain {
+            color: #3498DB;
+        }
+
+        .card-icon-wrapper.hanger {
+            color: var(--warning-yellow);
+        }
+
+        .card-icon-wrapper.relay {
+            color: var(--primary-green);
+        }
+
+        .card-icon-wrapper.led {
+            color: var(--warning-yellow);
+        }
+
+        .card-icon-wrapper.buzzer {
+            color: var(--danger-red);
+        }
+
+        .card-title-section {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-xs);
+            line-height: 1.3;
+        }
+
+        /* Status Badge Component */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            gap: 6px;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-badge.ready {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--primary-green);
+        }
+
+        .status-badge.active {
+            background: rgba(52, 152, 219, 0.1);
+            color: #3498DB;
+        }
+
+        .status-badge.off {
+            background: rgba(100, 116, 139, 0.1);
+            color: var(--text-secondary);
+        }
+
+        /* ==================== ACTION BUTTON COMPONENT ==================== */
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 14px var(--spacing-md);
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            position: relative;
+            overflow: hidden;
+            font-family: inherit;
+            /* Prevent unwanted touch behaviors */
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+            /* Prevent double-tap zoom */
+            -ms-touch-action: manipulation;
+        }
+
+        .btn-action:active {
+            transform: scale(0.98);
+        }
+
+        .btn-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .btn-action .spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        .btn-action.loading .spinner {
+            display: block;
+        }
+
+        .btn-action.loading .btn-text {
+            opacity: 0;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-primary {
+            background: var(--primary-green);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-green-dark);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-danger {
+            background: var(--danger-red);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #DC2626;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-warning {
+            background: var(--warning-yellow);
+            color: white;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            background: #D97706;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-gray);
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #334155;
+            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.3);
+        }
+
+        .btn-blue {
+            background: #3498DB;
+            color: white;
+        }
+
+        .btn-blue:hover:not(:disabled) {
+            background: #2980B9;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        /* ==================== TOGGLE SWITCH COMPONENT ==================== */
+        .toggle-container {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .toggle-label {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 32px;
+            min-width: 52px;
+            min-height: 32px;
+            background: #CBD5E1;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+            /* Prevent unwanted touch behaviors */
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+            /* Increase touch target on mobile */
+            padding: 4px;
+            margin: -4px;
+        }
+
+        .toggle-switch.active {
+            background: var(--primary-green);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active::after {
+            left: 22px;
+        }
+
+        .toggle-status {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: var(--spacing-xs);
+        }
+
+        /* ==================== INFO BOX COMPONENT ==================== */
+        .info-box {
+            background: rgba(16, 185, 129, 0.08);
+            border-left: 3px solid var(--primary-green);
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-sm) var(--spacing-md);
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-top: var(--spacing-sm);
+        }
+
+        .info-box i {
+            color: var(--primary-green);
+            margin-right: var(--spacing-xs);
+        }
+
+        /* ==================== STATUS MESSAGE ==================== */
+        .status-message {
+            position: fixed;
+            top: 100px;
+            right: var(--spacing-lg);
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            display: none;
+            align-items: center;
+            gap: var(--spacing-sm);
+            z-index: 9999;
+            max-width: 400px;
+            animation: slide-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slide-in-right {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .status-message.success {
+            background: #D1FAE5;
+            color: #065F46;
+            border-left: 4px solid var(--primary-green);
+        }
+
+        .status-message.error {
+            background: #FEE2E2;
+            color: #991B1B;
+            border-left: 4px solid var(--danger-red);
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 1024px) {
+            .controls-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: var(--spacing-lg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: var(--spacing-xl) var(--spacing-md) calc(var(--spacing-xl) + 20px);
+            }
+
+            .header-title {
+                font-size: 28px;
+            }
+
+            .header-subtitle {
+                font-size: 14px;
+            }
+
+            .container {
+                padding: var(--spacing-lg) var(--spacing-md);
+                margin-top: -20px;
+            }
+
+            .controls-grid {
+                grid-template-columns: 1fr;
+                gap: var(--spacing-lg);
+            }
+
+            .nav-links {
+                flex-direction: column;
+                gap: var(--spacing-xs);
+            }
+
+            .status-message {
+                right: var(--spacing-md);
+                left: var(--spacing-md);
+                max-width: none;
+            }
+
+            .device-card {
+                padding: var(--spacing-lg);
+            }
+
+            /* Increase touch targets on mobile */
+            .btn-action {
+                padding: 16px var(--spacing-md);
+                min-height: 48px;
+            }
+
+            .toggle-switch {
+                width: 56px;
+                height: 36px;
+                min-width: 56px;
+                min-height: 36px;
+            }
+
+            .toggle-switch::after {
+                width: 30px;
+                height: 30px;
+                top: 3px;
+            }
+
+            .toggle-switch.active::after {
+                left: 23px;
+            }
+
+            /* Prevent accidental taps */
+            .toggle-wrapper {
+                padding: 8px 0;
+            }
+
+            .button-group {
+                gap: var(--spacing-md);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-title {
+                font-size: 24px;
+            }
+
+            .card-title {
+                font-size: 18px;
+            }
+
+            .btn-action {
+                padding: 12px var(--spacing-md);
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-microchip"></i> IoT Dashboard
+            </div>
+            <div class="nav-links">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-line"></i> Dashboard
+                </a>
+                <a href="control.html" class="nav-link active">
+                    <i class="fas fa-sliders-h"></i> Điều khiển
+                </a>
+                <a href="devices.html" class="nav-link">
+                    <i class="fas fa-cog"></i> Quản lý
+                </a>
+                <a href="mobile" class="nav-link">
+                    <i class="fas fa-mobile-alt"></i> Mobile
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <h1 class="header-title">Manual Device Control</h1>
+            <p class="header-subtitle">Điều khiển thủ công các thiết bị IoT</p>
+        </div>
+    </div>
+
+    <!-- Status Message -->
+    <div id="status-message" class="status-message"></div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <div class="controls-grid">
+            <!-- Curtain Control Card -->
+            <div class="device-card">
+                <div class="card-header">
+                    <div class="card-icon-wrapper curtain">
+                        <i class="fas fa-window-maximize"></i>
+                    </div>
+                    <div class="card-title-section">
+                        <h3 class="card-title">Điều khiển rèm cửa</h3>
+                        <span class="status-badge ready" id="curtain-status">Sẵn sàng</span>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button class="btn-action btn-primary" onclick="controlCurtain('open')" aria-label="Mở rèm cửa">
+                        <span class="spinner"></span>
+                        <span class="btn-text">
+                            <i class="fas fa-arrow-up"></i> Mở rèm
+                        </span>
+                    </button>
+                    <button class="btn-action btn-secondary" onclick="controlCurtain('stop')" aria-label="Dừng rèm cửa">
+                        <span class="spinner"></span>
+                        <span class="btn-text">
+                            <i class="fas fa-stop"></i> Dừng
+                        </span>
+                    </button>
+                    <button class="btn-action btn-danger" onclick="controlCurtain('close')" aria-label="Đóng rèm cửa">
+                        <span class="spinner"></span>
+                        <span class="btn-text">
+                            <i class="fas fa-arrow-down"></i> Đóng rèm
+                        </span>
+                    </button>
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    Rèm cửa có thể được điều khiển tự động dựa trên cảm biến ánh sáng hoặc điều khiển thủ công từ đây.
+                </div>
+            </div>
+
+            <!-- Hanger Control Card -->
+            <div class="device-card">
+                <div class="card-header">
+                    <div class="card-icon-wrapper hanger">
+                        <i class="fas fa-tshirt"></i>
+                    </div>
+                    <div class="card-title-section">
+                        <h3 class="card-title">Điều khiển phơi đồ</h3>
+                        <span class="status-badge ready" id="hanger-status">Sẵn sàng</span>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button class="btn-action btn-blue" onclick="controlHanger('out')" aria-label="Kéo phơi đồ ra ngoài">
+                        <span class="spinner"></span>
+                        <span class="btn-text">
+                            <i class="fas fa-arrow-up"></i> Kéo ra
+                        </span>
+                    </button>
+                    <button class="btn-action btn-warning" onclick="controlHanger('in')" aria-label="Thu phơi đồ vào trong">
+                        <span class="spinner"></span>
+                        <span class="btn-text">
+                            <i class="fas fa-arrow-down"></i> Thu vào
+                        </span>
+                    </button>
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    Cảm biến mưa sẽ tự động thu vào nếu phát hiện mưa. Bạn cũng có thể điều khiển thủ công từ đây.
+                </div>
+            </div>
+
+            <!-- Relay Control Card -->
+            <div class="device-card">
+                <div class="card-header">
+                    <div class="card-icon-wrapper relay">
+                        <i class="fas fa-plug"></i>
+                    </div>
+                    <div class="card-title-section">
+                        <h3 class="card-title">Điều khiển Relay</h3>
+                        <span class="status-badge off" id="relay-status">Đang tắt</span>
+                    </div>
+                </div>
+                <div class="toggle-container">
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label">Relay 1</span>
+                        <div class="toggle-switch" id="relay1-toggle" onclick="toggleRelay(1)" role="switch" aria-label="Bật tắt Relay 1" aria-checked="false"></div>
+                    </div>
+                    <p class="toggle-status" id="relay1-status-text">Relay 1 đang tắt</p>
+                </div>
+                <div class="toggle-container">
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label">Relay 2</span>
+                        <div class="toggle-switch" id="relay2-toggle" onclick="toggleRelay(2)" role="switch" aria-label="Bật tắt Relay 2" aria-checked="false"></div>
+                    </div>
+                    <p class="toggle-status" id="relay2-status-text">Relay 2 đang tắt</p>
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    Tất cả Relay đang tắt. Sử dụng toggle để bật/tắt từng relay riêng lẻ.
+                </div>
+            </div>
+
+            <!-- LED Control Card -->
+            <div class="device-card">
+                <div class="card-header">
+                    <div class="card-icon-wrapper led">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div class="card-title-section">
+                        <h3 class="card-title">Điều khiển LED</h3>
+                        <span class="status-badge off" id="led-status">Đang tắt</span>
+                    </div>
+                </div>
+                <div class="toggle-container">
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label">LED 1</span>
+                        <div class="toggle-switch" id="led1-toggle" onclick="toggleLED(1)" role="switch" aria-label="Bật tắt LED 1" aria-checked="false"></div>
+                    </div>
+                    <p class="toggle-status" id="led1-status-text">LED 1 đang tắt</p>
+                </div>
+                <div class="toggle-container">
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label">LED 2</span>
+                        <div class="toggle-switch" id="led2-toggle" onclick="toggleLED(2)" role="switch" aria-label="Bật tắt LED 2" aria-checked="false"></div>
+                    </div>
+                    <p class="toggle-status" id="led2-status-text">LED 2 đang tắt</p>
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    Tất cả LED đang tắt. Bật LED để chiếu sáng không gian của bạn.
+                </div>
+            </div>
+
+            <!-- Buzzer Control Card -->
+            <div class="device-card">
+                <div class="card-header">
+                    <div class="card-icon-wrapper buzzer">
+                        <i class="fas fa-volume-up"></i>
+                    </div>
+                    <div class="card-title-section">
+                        <h3 class="card-title">Điều khiển Buzzer</h3>
+                        <span class="status-badge off" id="buzzer-status">Đang tắt</span>
+                    </div>
+                </div>
+                <div class="toggle-container">
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label">Buzzer</span>
+                        <div class="toggle-switch" id="buzzer-toggle" onclick="toggleBuzzer()" role="switch" aria-label="Bật tắt Buzzer" aria-checked="false"></div>
+                    </div>
+                    <p class="toggle-status" id="buzzer-status-text">Buzzer đang tắt</p>
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    Buzzer sẽ tự động kích hoạt khi phát hiện khí gas nguy hiểm hoặc cảnh báo khẩn cấp.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tự động detect API base URL
+        const API_BASE = `${window.location.protocol}//${window.location.hostname}:5000/api`;
+        let statusTimeout;
+
+        function showStatus(message, type = 'success') {
+            const statusEl = document.getElementById('status-message');
+            statusEl.textContent = message;
+            statusEl.className = `status-message ${type}`;
+            statusEl.style.display = 'flex';
+
+            clearTimeout(statusTimeout);
+            statusTimeout = setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 3000);
+        }
+
+        function setButtonLoading(button, loading) {
+            if (loading) {
+                button.classList.add('loading');
+                button.disabled = true;
+            } else {
+                button.classList.remove('loading');
+                button.disabled = false;
+            }
+        }
+
+        function updateStatusBadge(elementId, status) {
+            const badge = document.getElementById(elementId);
+            if (!badge) return;
+            
+            badge.className = 'status-badge';
+            if (status === 'active' || status === 'on') {
+                badge.classList.add('active');
+                badge.textContent = 'Đang hoạt động';
+            } else if (status === 'ready') {
+                badge.classList.add('ready');
+                badge.textContent = 'Sẵn sàng';
+            } else {
+                badge.classList.add('off');
+                badge.textContent = 'Đang tắt';
+            }
+        }
+
+        function updateInfoBox(cardIndex, text) {
+            const cards = document.querySelectorAll('.device-card');
+            if (cards[cardIndex]) {
+                const infoBox = cards[cardIndex].querySelector('.info-box');
+                if (infoBox) {
+                    infoBox.innerHTML = `<i class="fas fa-info-circle"></i> ${text}`;
+                }
+            }
+        }
+
+        async function controlCurtain(action) {
+            // Prevent multiple rapid clicks
+            if (window.curtainLoading) return;
+            window.curtainLoading = true;
+
+            const buttons = document.querySelectorAll('.device-card:nth-child(1) .btn-action');
+            const activeButton = Array.from(buttons).find(btn => 
+                (action === 'open' && btn.textContent.includes('Mở')) ||
+                (action === 'stop' && btn.textContent.includes('Dừng')) ||
+                (action === 'close' && btn.textContent.includes('Đóng'))
+            );
+
+            if (activeButton) setButtonLoading(activeButton, true);
+
+            try {
+                const response = await fetch(`${API_BASE}/device/curtain/${action}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showStatus(data.message, 'success');
+                    if (action === 'open' || action === 'close') {
+                        updateStatusBadge('curtain-status', 'active');
+                    } else {
+                        updateStatusBadge('curtain-status', 'ready');
+                    }
+                } else {
+                    showStatus(data.message || 'Lỗi không xác định', 'error');
+                }
+            } catch (error) {
+                showStatus('Không thể kết nối đến server', 'error');
+            } finally {
+                if (activeButton) setButtonLoading(activeButton, false);
+                window.curtainLoading = false;
+            }
+        }
+
+        async function controlHanger(action) {
+            // Prevent multiple rapid clicks
+            if (window.hangerLoading) return;
+            window.hangerLoading = true;
+            const buttons = document.querySelectorAll('.device-card:nth-child(2) .btn-action');
+            const activeButton = Array.from(buttons).find(btn => 
+                (action === 'out' && btn.textContent.includes('Kéo')) ||
+                (action === 'in' && btn.textContent.includes('Thu'))
+            );
+
+            if (activeButton) setButtonLoading(activeButton, true);
+
+            try {
+                const response = await fetch(`${API_BASE}/device/hanger/${action}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showStatus(data.message, 'success');
+                    updateStatusBadge('hanger-status', action === 'out' ? 'active' : 'ready');
+                } else {
+                    showStatus(data.message || 'Lỗi không xác định', 'error');
+                }
+            } catch (error) {
+                showStatus('Không thể kết nối đến server', 'error');
+            } finally {
+                if (activeButton) setButtonLoading(activeButton, false);
+                window.hangerLoading = false;
+            }
+        }
+
+        async function toggleRelay(num) {
+            // Prevent multiple rapid clicks
+            const key = `relay${num}Loading`;
+            if (window[key]) return;
+            window[key] = true;
+            const toggle = document.getElementById(`relay${num}-toggle`);
+            const statusText = document.getElementById(`relay${num}-status-text`);
+            const isActive = toggle.classList.contains('active');
+            const newState = !isActive;
+
+            toggle.setAttribute('aria-checked', newState.toString());
+
+            try {
+                const response = await fetch(`${API_BASE}/device/relay/${num}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: newState })
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    toggle.classList.toggle('active');
+                    statusText.textContent = `Relay ${num} đang ${newState ? 'bật' : 'tắt'}`;
+                    
+                    // Update overall status
+                    const relay1Active = document.getElementById('relay1-toggle').classList.contains('active');
+                    const relay2Active = document.getElementById('relay2-toggle').classList.contains('active');
+                    if (relay1Active || relay2Active) {
+                        updateStatusBadge('relay-status', 'active');
+                        updateInfoBox(2, 'Một số Relay đang hoạt động.');
+                    } else {
+                        updateStatusBadge('relay-status', 'off');
+                        updateInfoBox(2, 'Tất cả Relay đang tắt. Sử dụng toggle để bật/tắt từng relay riêng lẻ.');
+                    }
+                    
+                    showStatus(data.message, 'success');
+                } else {
+                    showStatus(data.message || 'Lỗi không xác định', 'error');
+                }
+            } catch (error) {
+                showStatus('Không thể kết nối đến server', 'error');
+            } finally {
+                window[key] = false;
+            }
+        }
+
+        async function toggleLED(num) {
+            // Prevent multiple rapid clicks
+            const key = `led${num}Loading`;
+            if (window[key]) return;
+            window[key] = true;
+            const toggle = document.getElementById(`led${num}-toggle`);
+            const statusText = document.getElementById(`led${num}-status-text`);
+            const isActive = toggle.classList.contains('active');
+            const newState = !isActive;
+
+            toggle.setAttribute('aria-checked', newState.toString());
+
+            try {
+                const response = await fetch(`${API_BASE}/device/led/${num}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: newState })
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    toggle.classList.toggle('active');
+                    statusText.textContent = `LED ${num} đang ${newState ? 'bật' : 'tắt'}`;
+                    
+                    // Update overall status
+                    const led1Active = document.getElementById('led1-toggle').classList.contains('active');
+                    const led2Active = document.getElementById('led2-toggle').classList.contains('active');
+                    if (led1Active || led2Active) {
+                        updateStatusBadge('led-status', 'active');
+                        updateInfoBox(3, 'Một số LED đang bật.');
+                    } else {
+                        updateStatusBadge('led-status', 'off');
+                        updateInfoBox(3, 'Tất cả LED đang tắt. Bật LED để chiếu sáng không gian của bạn.');
+                    }
+                    
+                    showStatus(data.message, 'success');
+                } else {
+                    showStatus(data.message || 'Lỗi không xác định', 'error');
+                }
+            } catch (error) {
+                showStatus('Không thể kết nối đến server', 'error');
+            } finally {
+                window[key] = false;
+            }
+        }
+
+        async function toggleBuzzer() {
+            // Prevent multiple rapid clicks
+            if (window.buzzerLoading) return;
+            window.buzzerLoading = true;
+            const toggle = document.getElementById('buzzer-toggle');
+            const statusText = document.getElementById('buzzer-status-text');
+            const isActive = toggle.classList.contains('active');
+            const newState = !isActive;
+
+            toggle.setAttribute('aria-checked', newState.toString());
+
+            try {
+                const response = await fetch(`${API_BASE}/device/buzzer`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: newState })
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    toggle.classList.toggle('active');
+                    statusText.textContent = `Buzzer đang ${newState ? 'bật' : 'tắt'}`;
+                    updateStatusBadge('buzzer-status', newState ? 'active' : 'off');
+                    showStatus(data.message, 'success');
+                } else {
+                    showStatus(data.message || 'Lỗi không xác định', 'error');
+                }
+            } catch (error) {
+                showStatus('Không thể kết nối đến server', 'error');
+            } finally {
+                window.buzzerLoading = false;
+            }
+        }
+    </script>
+</body>
+</html>

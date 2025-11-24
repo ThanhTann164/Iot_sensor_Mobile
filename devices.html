@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Management - Quản lý thiết bị IoT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== RESET & BASE ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Poppins', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #e8eaf6 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* ==================== NAVIGATION BAR ==================== */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 16px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-size: 1.5em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: #64748b;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .nav-link.active {
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        /* ==================== HEADER ==================== */
+        .header {
+            width: 100%;
+            background: linear-gradient(90deg, #00c853, #00e676);
+            color: #ffffff;
+            padding: 40px 0;
+            text-align: center;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #ffffff;
+        }
+
+        .header-subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+            font-weight: 400;
+            color: #ffffff;
+        }
+
+        /* ==================== CONTAINER ==================== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        /* ==================== DEVICE TABLE ==================== */
+        .devices-section {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 32px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-add {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .devices-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .devices-table thead {
+            background: #f8fafc;
+        }
+
+        .devices-table th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #64748b;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .devices-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        .devices-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-badge.online {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.offline {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-action {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 8px;
+        }
+
+        .btn-edit {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .btn-edit:hover {
+            background: #bfdbfe;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-delete:hover {
+            background: #fecaca;
+        }
+
+        /* ==================== MODAL ==================== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fade-in 0.3s ease-out;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slide-up 0.3s ease-out;
+        }
+
+        @keyframes slide-up {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            color: #64748b;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .btn-close:hover {
+            color: #1e293b;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .icon-preview {
+            text-align: center;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 3em;
+            margin-top: 12px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn-cancel {
+            padding: 12px 24px;
+            background: #f1f5f9;
+            color: #64748b;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-cancel:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-save {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 768px) {
+            .header-title {
+                font-size: 24px;
+            }
+            .header-subtitle {
+                font-size: 14px;
+            }
+            .devices-table {
+                font-size: 0.9em;
+            }
+            .devices-table th,
+            .devices-table td {
+                padding: 12px 8px;
+            }
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-microchip"></i> IoT Dashboard
+            </div>
+            <div class="nav-links">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-line"></i> Dashboard
+                </a>
+                <a href="control.html" class="nav-link">
+                    <i class="fas fa-sliders-h"></i> Điều khiển
+                </a>
+                <a href="devices.html" class="nav-link active">
+                    <i class="fas fa-cog"></i> Quản lý
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <h1 class="header-title">Device Management</h1>
+            <p class="header-subtitle">Quản lý và cấu hình thiết bị IoT</p>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Devices List -->
+        <div class="devices-section">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-list"></i> Danh sách thiết bị
+                </div>
+                <button class="btn-add" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i> Thêm thiết bị mới
+                </button>
+            </div>
+            <table class="devices-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Loại thiết bị</th>
+                        <th>Topic MQTT</th>
+                        <th>Trạng thái</th>
+                        <th>Last Active</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="devices-tbody">
+                    <!-- Devices will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="device-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-title">Thêm thiết bị mới</h2>
+                <button class="btn-close" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="device-form" onsubmit="saveDevice(event)">
+                <input type="hidden" id="device-id" name="id">
+                <div class="form-group">
+                    <label class="form-label" for="device-name">Tên thiết bị</label>
+                    <input type="text" id="device-name" name="name" class="form-input" required placeholder="VD: Cảm biến nhiệt độ phòng khách">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="device-topic">Topic MQTT</label>
+                    <input type="text" id="device-topic" name="topic" class="form-input" required placeholder="VD: dht22Sensor">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="device-type">Loại cảm biến</label>
+                    <select id="device-type" name="type" class="form-select" required onchange="updateIconPreview()">
+                        <option value="">Chọn loại cảm biến</option>
+                        <option value="temperature">Nhiệt độ & Độ ẩm (DHT22)</option>
+                        <option value="gas">Khí gas (MQ2)</option>
+                        <option value="rain">Cảm biến mưa</option>
+                        <option value="light">Cảm biến ánh sáng</option>
+                        <option value="motion">Cảm biến chuyển động (PIR)</option>
+                        <option value="other">Khác</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Icon Preview</label>
+                    <div class="icon-preview" id="icon-preview">
+                        <i class="fas fa-question"></i>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn-save">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL VARIABLES ====================
+        const API_BASE = 'http://localhost:5000/api';
+        let devices = [];
+        let editingId = null;
+
+        // Icon mapping
+        const iconMap = {
+            'temperature': 'fa-temperature-half',
+            'gas': 'fa-wind',
+            'rain': 'fa-cloud-rain',
+            'light': 'fa-sun',
+            'motion': 'fa-person-walking',
+            'other': 'fa-microchip'
+        };
+
+        // ==================== LOAD DEVICES ====================
+        async function loadDevices() {
+            try {
+                const response = await fetch(`${API_BASE}/devices`);
+                const data = await response.json();
+                devices = data.devices || [];
+                renderDevices();
+            } catch (error) {
+                console.error('Error loading devices:', error);
+                devices = [];
+                renderDevices();
+            }
+        }
+
+        // ==================== RENDER DEVICES ====================
+        function renderDevices() {
+            const tbody = document.getElementById('devices-tbody');
+            if (devices.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 40px; color: #64748b;">
+                            <i class="fas fa-inbox" style="font-size: 3em; margin-bottom: 16px; display: block;"></i>
+                            Chưa có thiết bị nào. Hãy thêm thiết bị mới!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = devices.map(device => {
+                const lastActive = device.lastActive 
+                    ? new Date(device.lastActive).toLocaleString('vi-VN')
+                    : 'Chưa có';
+                const statusClass = device.status === 'online' ? 'online' : 'offline';
+                const icon = iconMap[device.type] || 'fa-microchip';
+
+                return `
+                    <tr>
+                        <td><strong>${device.id}</strong></td>
+                        <td>
+                            <i class="fas ${icon}"></i> ${device.name || device.type}
+                        </td>
+                        <td><code>${device.topic}</code></td>
+                        <td>
+                            <span class="status-badge ${statusClass}">
+                                ${device.status === 'online' ? 'Online' : 'Offline'}
+                            </span>
+                        </td>
+                        <td>${lastActive}</td>
+                        <td>
+                            <button class="btn-action btn-edit" onclick="editDevice(${device.id})">
+                                <i class="fas fa-edit"></i> Sửa
+                            </button>
+                            <button class="btn-action btn-delete" onclick="deleteDevice(${device.id})">
+                                <i class="fas fa-trash"></i> Xóa
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== MODAL FUNCTIONS ====================
+        function openAddModal() {
+            editingId = null;
+            document.getElementById('modal-title').textContent = 'Thêm thiết bị mới';
+            document.getElementById('device-form').reset();
+            document.getElementById('device-id').value = '';
+            updateIconPreview();
+            document.getElementById('device-modal').style.display = 'flex';
+        }
+
+        function openEditModal(device) {
+            editingId = device.id;
+            document.getElementById('modal-title').textContent = 'Chỉnh sửa thiết bị';
+            document.getElementById('device-id').value = device.id;
+            document.getElementById('device-name').value = device.name || '';
+            document.getElementById('device-topic').value = device.topic || '';
+            document.getElementById('device-type').value = device.type || '';
+            updateIconPreview();
+            document.getElementById('device-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('device-modal').style.display = 'none';
+            editingId = null;
+        }
+
+        function updateIconPreview() {
+            const type = document.getElementById('device-type').value;
+            const icon = iconMap[type] || 'fa-question';
+            document.getElementById('icon-preview').innerHTML = `<i class="fas ${icon}"></i>`;
+        }
+
+        // ==================== SAVE DEVICE ====================
+        async function saveDevice(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const deviceData = {
+                name: formData.get('name'),
+                topic: formData.get('topic'),
+                type: formData.get('type')
+            };
+
+            try {
+                let response;
+                if (editingId) {
+                    response = await fetch(`${API_BASE}/devices/update/${editingId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(deviceData)
+                    });
+                } else {
+                    response = await fetch(`${API_BASE}/devices/add`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(deviceData)
+                    });
+                }
+
+                const data = await response.json();
+                if (response.ok) {
+                    closeModal();
+                    loadDevices();
+                    alert(editingId ? 'Cập nhật thiết bị thành công!' : 'Thêm thiết bị thành công!');
+                } else {
+                    throw new Error(data.message || 'Lỗi không xác định');
+                }
+            } catch (error) {
+                alert(`Lỗi: ${error.message}`);
+            }
+        }
+
+        // ==================== EDIT DEVICE ====================
+        function editDevice(id) {
+            const device = devices.find(d => d.id === id);
+            if (device) {
+                openEditModal(device);
+            }
+        }
+
+        // ==================== DELETE DEVICE ====================
+        async function deleteDevice(id) {
+            if (!confirm('Bạn có chắc chắn muốn xóa thiết bị này?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/devices/delete/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    loadDevices();
+                    alert('Xóa thiết bị thành công!');
+                } else {
+                    throw new Error(data.message || 'Lỗi không xác định');
+                }
+            } catch (error) {
+                alert(`Lỗi: ${error.message}`);
+            }
+        }
+
+        // ==================== INITIALIZE ====================
+        window.onload = function() {
+            loadDevices();
+            // Close modal when clicking outside
+            document.getElementById('device-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
+
